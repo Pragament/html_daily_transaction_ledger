@@ -304,12 +304,14 @@
                 return data;
             }
 
-            // Resolve parent 'Faculty Expenses' category
+            // Resolve active root 'Faculty Expenses' category
             const { data: parentRow } = await supabase
                 .from('faculty_expense_categories')
                 .select('id, school_id')
                 .is('parent_id', null)
+                .eq('is_active', true)
                 .ilike('name', 'Faculty Expenses')
+                .order('created_at', { ascending: true })
                 .limit(1)
                 .maybeSingle();
 
