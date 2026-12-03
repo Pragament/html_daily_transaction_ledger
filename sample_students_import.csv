@@ -1,0 +1,9 @@
+admission_no,student_name,roll_number,class,section,father_name,phone,Tuition,Transport,Exam,Registration,Tuition Remarks
+ADM-2026-001,Aarav Sharma,101,10,A,Rajesh Sharma,9876543210,18000,6000,1500,1000,Standard fee structure
+ADM-2026-002,Diya Verma,102,10,A,Suresh Verma,9876543211,18000,0,1500,1000,Own transport
+ADM-2026-003,Rohan Mehta,103,10,B,Anil Mehta,9876543212,15000,6000,1500,1000,Merit scholarship ₹3000
+ADM-2026-004,Ananya Reddy,104,9,A,Kiran Reddy,9876543213,16000,5500,1200,1000,Route 4 Bus
+ADM-2026-005,Kabir Patel,105,9,B,Manish Patel,9876543214,16000,0,1200,1000,Day scholar
+ADM-2026-006,Sneha Iyer,106,8,A,Venkat Iyer,9876543215,14000,5000,1000,1000,Standard fee structure
+ADM-2026-007,Vikram Joshi,107,8,B,Prakash Joshi,9876543216,14000,5000,1000,0,Existing student
+ADM-2026-008,Meera Nair,108,7,A,Arun Nair,9876543217,12000,4500,1000,1000,Sibling concession

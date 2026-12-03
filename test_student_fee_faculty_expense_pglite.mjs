@@ -356,6 +356,24 @@ async function main() {
     );
 
     console.log('[PASS] Strict RLS verified: anon, teacher-only, inactive user, and identity spoofing blocked.');
+
+    // 7. Apply Migration 10 (Shared read-only students & faculty for Teacher Diary)
+    const mig10Sql = await fs.readFile(path.join(__dirname, '10_diary_shared_students_faculty_rls.sql'), 'utf8');
+    await db.exec(mig10Sql);
+
+    const diaryStudRead = await runAs(teacherId, 'authenticated', `SELECT admission_number, name, class, section FROM public.students;`);
+    assert(diaryStudRead.rows.length >= 1, 'Diary teacher must read active school students');
+    const diaryFacRead = await runAs(teacherId, 'authenticated', `SELECT employee_id, faculty_name FROM public.faculty;`);
+    assert(diaryFacRead.rows.length >= 1, 'Diary teacher must read active school faculty');
+    const diaryTxRead = await runAs(teacherId, 'authenticated', `SELECT * FROM public.transactions;`);
+    assert(diaryTxRead.rows.length === 0, 'Diary teacher must STILL receive 0 financial transactions');
+    await assertThrowsAsync(
+        () => runAs(teacherId, 'authenticated', `INSERT INTO public.students (admission_number, name) VALUES ('ADM-HACK', 'Hack');`),
+        'LEDGER_ACCESS_DENIED',
+        'Diary teacher must NOT be allowed to insert students'
+    );
+    console.log('[PASS] Migration 10 verified: Diary reads students & faculty read-only while financial & write protections hold.');
+
     console.log('\n======================================================================');
     console.log('ALL PGLITE DATABASE, RPC & SECURITY TESTS PASSED!');
     console.log('======================================================================');

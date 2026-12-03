@@ -527,10 +527,12 @@
                 // Upload local students to Supabase in batches if online
                 if (navigator.onLine && supabaseClient && students.length > 0) {
                     const BATCH_SIZE = 50;
+                    const schoolId = await resolveLedgerSchoolId();
                     for (let i = 0; i < students.length; i += BATCH_SIZE) {
                         const chunk = students.slice(i, i + BATCH_SIZE);
                         try {
                             const cleanChunk = chunk.map(s => ({
+                                ...(schoolId ? { school_id: schoolId } : {}),
                                 admission_number: s.admissionNumber,
                                 name: s.name,
                                 roll_number: s.rollNumber || '',
@@ -538,11 +540,12 @@
                                 section: s.section || '',
                                 father_name: s.fatherName || '',
                                 phone: s.phone || '',
+                                status: s.status || 'active',
                                 updated_at: new Date().toISOString()
                             }));
                             const { error: studPushErr } = await supabaseClient
                                 .from('students')
-                                .upsert(cleanChunk, { onConflict: 'admission_number' });
+                                .upsert(cleanChunk, { onConflict: schoolId ? 'school_id,admission_number' : 'admission_number' });
                             if (studPushErr) {
                                 console.warn('Failed to batch upload students to Supabase during sync:', studPushErr);
                             }
@@ -627,7 +630,9 @@
                         } else if (students.length > 0 && navigator.onLine) {
                             // Supabase returned 0 rows, but local students exist: push to Supabase to prevent loss
                             try {
+                                const emptySchoolId = await resolveLedgerSchoolId();
                                 const cleanChunk = students.map(s => ({
+                                    ...(emptySchoolId ? { school_id: emptySchoolId } : {}),
                                     admission_number: s.admissionNumber,
                                     name: s.name,
                                     roll_number: s.rollNumber || '',
@@ -635,9 +640,10 @@
                                     section: s.section || '',
                                     father_name: s.fatherName || '',
                                     phone: s.phone || '',
+                                    status: s.status || 'active',
                                     updated_at: new Date().toISOString()
                                 }));
-                                await supabaseClient.from('students').upsert(cleanChunk, { onConflict: 'admission_number' });
+                                await supabaseClient.from('students').upsert(cleanChunk, { onConflict: emptySchoolId ? 'school_id,admission_number' : 'admission_number' });
                             } catch (e) {
                                 console.warn('Failed to push local students to empty remote table:', e);
                             }
@@ -1152,6 +1158,29 @@
         // ════════════════════════════════════════════════════════════════
         //  DATA LAYER
         // ════════════════════════════════════════════════════════════════
+        async function resolveLedgerSchoolId() {
+            if (window.currentLedgerAccess && window.currentLedgerAccess.school_id) {
+                return window.currentLedgerAccess.school_id;
+            }
+            if (window._cachedLedgerSchoolId) {
+                return window._cachedLedgerSchoolId;
+            }
+            if (supabaseClient) {
+                try {
+                    const { data } = await supabaseClient
+                        .from('schools')
+                        .select('id')
+                        .limit(1)
+                        .maybeSingle();
+                    if (data && data.id) {
+                        window._cachedLedgerSchoolId = data.id;
+                        return data.id;
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
         function saveCategories() {
             localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
         }
@@ -1784,8 +1813,17 @@
             }
             try {
                 if (supabaseClient && currentUser.email !== 'admin@school.local') {
+                    const roleLabel = window.currentLedgerAccess && window.currentLedgerAccess.app_role
+                        ? String(window.currentLedgerAccess.app_role).replace(/^\w/, c => c.toUpperCase())
+                        : 'Staff';
                     const { error } = await supabaseClient.from('user_profiles')
-                        .upsert({ email: currentUser.email, full_name: newName, auth_user_id: currentUser.id });
+                        .upsert({
+                            email: currentUser.email,
+                            full_name: newName,
+                            profession: roleLabel,
+                            auth_user_id: currentUser.id,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'email' });
                     if (error) throw error;
                 }
                 userProfileData = { ...(userProfileData || {}), email: currentUser.email, fullName: newName, userId: currentUser.id };
@@ -5056,9 +5094,11 @@
                     showToast('Offline or database disconnected. Cannot persist student to Supabase.', 'error');
                     return;
                 }
+                const schoolId = await resolveLedgerSchoolId();
                 const { data: savedRow, error: manualStudErr } = await supabaseClient
                     .from('students')
                     .upsert({
+                        ...(schoolId ? { school_id: schoolId } : {}),
                         admission_number: adm,
                         name: name,
                         roll_number: roll,
@@ -5068,7 +5108,7 @@
                         phone: phone,
                         status: status,
                         updated_at: new Date().toISOString()
-                    }, { onConflict: 'admission_number' })
+                    }, { onConflict: schoolId ? 'school_id,admission_number' : 'admission_number' })
                     .select('id, status')
                     .single();
                 if (manualStudErr) {
@@ -7282,10 +7322,12 @@
             if (studentsToUpsert.length > 0) {
                 if (navigator.onLine && supabaseClient) {
                     const BATCH_SIZE = 50;
+                    const schoolId = await resolveLedgerSchoolId();
                     for (let i = 0; i < studentsToUpsert.length; i += BATCH_SIZE) {
                         const chunk = studentsToUpsert.slice(i, i + BATCH_SIZE);
                         try {
                             const cleanChunk = chunk.map(s => ({
+                                ...(schoolId ? { school_id: schoolId } : {}),
                                 admission_number: s.admissionNumber,
                                 name: s.name,
                                 roll_number: s.rollNumber || '',
@@ -7293,11 +7335,12 @@
                                 section: s.section || '',
                                 father_name: s.fatherName || '',
                                 phone: s.phone || '',
+                                status: s.status || 'active',
                                 updated_at: new Date().toISOString()
                             }));
                             const { data: upsertedStuds, error: studErr } = await supabaseClient
                                 .from('students')
-                                .upsert(cleanChunk, { onConflict: 'admission_number' })
+                                .upsert(cleanChunk, { onConflict: schoolId ? 'school_id,admission_number' : 'admission_number' })
                                 .select('id, admission_number, status');
                             if (studErr) {
                                 console.error("Failed to batch upsert students during import:", studErr);
