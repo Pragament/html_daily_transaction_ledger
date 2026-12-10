@@ -2064,6 +2064,7 @@
     </div>
 
     <div id="app">
+        <style>#school-code-input::placeholder { text-transform: none; }</style>
         <!-- ====== SCHOOL CODE OVERLAY ====== -->
         <div id="school-code-overlay" class="auth-overlay">
             <div class="auth-card" style="margin: 80px auto; position: relative;">
@@ -2074,7 +2075,7 @@
                 <form onsubmit="handleSchoolCodeSubmit(event)">
                     <div class="auth-form-group">
                         <label for="school-code-input">School Code</label>
-                        <input type="text" id="school-code-input" required placeholder="e.g. EUS" autocomplete="off" style="text-transform: uppercase;" />
+                        <input type="text" id="school-code-input" required placeholder="School Code" autocomplete="off" style="text-transform: uppercase;" />
                         <div id="school-code-error" class="error-msg" style="display:none; color:#ef4444; font-size:13px; margin-top:8px; line-height: 1.4;"></div>
                     </div>
                     <button type="submit" class="auth-btn-submit" id="school-code-submit-btn">Connect</button>
